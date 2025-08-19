@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Virtuelna torta sa svećicom</title>
+  <style>
+    :root {
+      --bg: #11131a;
+      --cake: #ffb6c1;
+      --icing: #ffe7ef;
+      --plate: #e2e8f0;
+      --candle: #6b46c1;
+      --wick: #2d2a2e;
+      --flame1: #ffdc5e;
+      --flame2: #ff9f1c;
+      --flame3: #ff5714;
+      --smoke: rgba(200, 200, 200, 0.65);
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: radial-gradient(1200px 800px at 50% 40%, #1a2030 0%, var(--bg) 60%);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color: #f8fafc;
+    }
+
+    .wrap {
+      min-height: 100%;
+      display: grid;
+      grid-template-rows: 1fr auto;
+    }
+
+    header {
+      text-align: center;
+      padding: 28px 16px 0;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    p.sub {
+      margin: 0 0 18px;
+      opacity: .8;
+    }
+
+    .stage {
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      position: relative;
+    }
+
+    /* Plate */
+    .plate {
+      width: 560px;
+      max-width: 88vw;
+      height: 24px;
+      background: var(--plate);
+      border-radius: 999px;
+      filter: drop-shadow(0 12px 30px rgba(0,0,0,.35));
+      position: relative;
+    }
+    .plate::before {
+      content: "";
+      position: absolute;
+      inset: 6px 10px;
+      background: #f8fafc;
+      border-radius: 999px;
+    }
+
+    /* Cake */
+    .cake {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 360px;
+      max-width: 70vw;
+      height: 160px;
+      background: linear-gradient(#ffc6d0, var(--cake));
+      border-radius: 18px 18px 26px 26px;
+      box-shadow: 0 18px 32px rgba(0,0,0,.35) inset;
+      overflow: visible;
+    }
+
+    /* Icing drips */
+    .icing {
+      position: absolute;
+      top: -24px;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: radial-gradient(120px 40px at 30% 10px, #fff 0%, var(--icing) 60%);
+      border-radius: 18px 18px 0 0;
+      filter: drop-shadow(0 6px 0 rgba(255,255,255,.6));
+      clip-path: path("M0,0 H360 Q300,8 260,0 T160,0 T60,0 H0 V60 H360 V0 Z");
+    }
+
+    /* Candle */
+    .candle {
+      --flicker-scale: 1; /* driven by mic level */
+      position: absolute;
+      top: -90px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22px;
+      height: 90px;
+      background: repeating-linear-gradient(45deg, var(--candle) 0 12px, #9f7aea 12px 24px);
+      border-radius: 8px;
+      box-shadow: 0 6px 0 rgba(0,0,0,.15) inset, 0 10px 16px rgba(0,0,0,.3);
+      display: grid;
+      place-items: start center;
+    }
+
+    .wick {
+      width: 4px;
+      height: 16px;
+      background: var(--wick);
+      border-radius: 3px;
+      margin-top: -16px;
+    }
+
+    /* Flame */
+    .flame {
+      width: calc(20px * var(--flicker-scale));
+      height: calc(30px * var(--flicker-scale));
+      background: radial-gradient(12px 18px at 50% 60%, var(--flame1), var(--flame2) 60%, var(--flame3) 100%);
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      transform-origin: 50% 90%;
+      margin-top: -36px;
+      filter: blur(0.4px) drop-shadow(0 0 14px #ff9f1c);
+      animation: sway 2s ease-in-out infinite, flicker 120ms linear infinite;
+    }
+
+    @keyframes sway {
+      0%,100% { transform: translateY(0) rotate(-3deg) scale(1); }
+      50% { transform: translateY(-2px) rotate(3deg) scale(1.04); }
+    }
+    @keyframes flicker {
+      0% { filter: drop-shadow(0 0 6px #ffb100); }
+      50% { filter: drop-shadow(0 0 14px #ffd166); }
+      100% { filter: drop-shadow(0 0 8px #ffb100); }
+    }
+
+    /* Smoke when blown out */
+    .smoke {
+      position: absolute;
+      top: -50px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--smoke);
+      filter: blur(0.8px);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .smoke.show { animation: puff 2s ease-out forwards; }
+    @keyframes puff {
+      0% { opacity: 0.9; transform: translate(-50%, 0) scale(1); }
+      70% { opacity: 0.4; transform: translate(-50%, -40px) scale(2.8); }
+      100% { opacity: 0; transform: translate(-50%, -64px) scale(3.2); }
+    }
+
+    /* Out state */
+    .out .flame { display: none; }
+    .out .wick { background: #555; box-shadow: 0 0 6px rgba(255,255,255,.2) inset; }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+      padding: 22px 16px 34px;
+    }
+    button {
+      appearance: none;
+      border: 0;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-weight: 700;
+      background: #2a2f45;
+      color: #e2e8f0;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.05);
+      transition: transform .04s ease, box-shadow .2s ease, background .2s ease;
+    }
+    button:hover { background: #343b57; }
+    button:active { transform: translateY(1px); }
+    button.primary { background: #4f46e5; color: white; }
+    button.primary:hover { background: #4338ca; }
+
+    .meter {
+      height: 10px;
+      width: clamp(220px, 40vw, 420px);
+      background: rgba(255,255,255,.08);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .meter > .bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e, #f59e0b, #ef4444);
+      transition: width .08s linear;
+    }
+    .hint { text-align: center; opacity: .8; font-size: 14px; }
+
+    footer {
+      text-align: center;
+      opacity: .7;
+      font-size: 12px;
+      padding-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎂 Virtuelna torta</h1>
+    <p class="sub">Pritisni <b>Pokreni mikrofon</b>, zaželi želju i <b>duni</b> u mikrofon da ugasiš svećicu.</p>
+  </header>
+
+  <main class="stage">
+    <div class="plate"></div>
+    <div class="cake" id="cake">
+      <div class="icing"></div>
+      <div class="candle" id="candle">
+        <div class="flame" id="flame"></div>
+        <div class="wick"></div>
+        <div class="smoke" id="smoke"></div>
+      </div>
+    </div>
+  </main>
+
+  <section class="controls">
+    <button class="primary" id="startBtn">🎙️ Pokreni mikrofon</button>
+    <button id="relightBtn" disabled>✨ Upali svećicu</button>
+    <div class="meter" aria-hidden="true"><div class="bar" id="bar"></div></div>
+  </section>
+
+  <p class="hint" id="status">Mikrofon nije aktivan.</p>
+
+  <footer>
+    Napomena: Na iOS/Safari prvo dodirni „Pokreni mikrofon" (potreban je korisnički gest).
+  </footer>
+</div>
+
+<script>
+(function(){
+  const startBtn = document.getElementById('startBtn');
+  const relightBtn = document.getElementById('relightBtn');
+  const statusEl = document.getElementById('status');
+  const bar = document.getElementById('bar');
+  const cake = document.getElementById('cake');
+  const candle = document.getElementById('candle');
+  const smoke = document.getElementById('smoke');
+  const flame = document.getElementById('flame');
+
+  let audioCtx, analyser, dataArray, micStream, rafId;
+  let blownOut = false;
+  let cooldown = false;
+
+  // Settings you can tweak
+  const FFT_SIZE = 2048; // analyser resolution
+  const BLOW_THRESHOLD = 0.12; // RMS above this is considered a blow
+  const SUSTAIN_MS = 300; // how long threshold must be exceeded
+
+  let overThresholdSince = 0;
+
+  function setMeter(level) {
+    const pct = Math.min(100, Math.round(level * 100));
+    bar.style.width = pct + '%';
+    // Drive subtle flame scaling
+    const scale = 0.9 + Math.min(1.6, level * 3);
+    candle.style.setProperty('--flicker-scale', blownOut ? 0.001 : scale.toFixed(2));
+  }
+
+  function rmsFromTimeData(timeData) {
+    // timeData is 0..255 around ~128 DC offset (for getByteTimeDomainData)
+    let sumSq = 0;
+    for (let i = 0; i < timeData.length; i++) {
+      const v = (timeData[i] - 128) / 128.0; // normalize to -1..1
+      sumSq += v * v;
+    }
+    return Math.sqrt(sumSq / timeData.length);
+  }
+
+  function showSmoke(){
+    smoke.classList.remove('show');
+    // restart animation
+    void smoke.offsetWidth; 
+    smoke.classList.add('show');
+  }
+
+  function extinguish(){
+    if (blownOut || cooldown) return;
+    blownOut = true;
+    cake.classList.add('out');
+    showSmoke();
+    statusEl.textContent = 'Bravo! Svećica je ugašena. Klikni "Upali svećicu" da je ponovo upališ.';
+    relightBtn.disabled = false;
+  }
+
+  function relight(){
+    blownOut = false;
+    cake.classList.remove('out');
+    statusEl.textContent = 'Zaželi želju i duni da ugasiš svećicu.';
+    relightBtn.disabled = true;
+  }
+
+  async function startMic(){
+    try {
+      startBtn.disabled = true;
+      statusEl.textContent = 'Tražim dozvolu za mikrofon...';
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: false
+        }
+      });
+
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioCtx.createMediaStreamSource(micStream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = FFT_SIZE;
+      dataArray = new Uint8Array(analyser.fftSize);
+      source.connect(analyser);
+      statusEl.textContent = 'Mikrofon aktivan. Duni u mikrofon!';
+
+      loop();
+    } catch (err) {
+      console.error(err);
+      startBtn.disabled = false;
+      statusEl.textContent = 'Nisam uspeo da pristupim mikrofonu. Proveri dozvole u pregledaču.';
+    }
+  }
+
+  function loop(){
+    analyser.getByteTimeDomainData(dataArray);
+    const level = rmsFromTimeData(dataArray);
+    setMeter(level);
+
+    const now = performance.now();
+    if (level > BLOW_THRESHOLD && !blownOut) {
+      if (overThresholdSince === 0) overThresholdSince = now;
+      if (now - overThresholdSince > SUSTAIN_MS) {
+        extinguish();
+        // small cooldown to avoid re-triggering immediately
+        cooldown = true;
+        setTimeout(()=> cooldown = false, 1000);
+      }
+    } else {
+      overThresholdSince = 0;
+    }
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function cleanup(){
+    if (rafId) cancelAnimationFrame(rafId);
+    if (micStream) micStream.getTracks().forEach(t=>t.stop());
+    if (audioCtx) audioCtx.close();
+  }
+
+  startBtn.addEventListener('click', async () => {
+    if (audioCtx && audioCtx.state === 'suspended') {
+      await audioCtx.resume();
+    } else {
+      await startMic();
+    }
+  });
+
+  relightBtn.addEventListener('click', relight);
+
+  window.addEventListener('beforeunload', cleanup);
+})();
+</script>
+</body>
+</html>
